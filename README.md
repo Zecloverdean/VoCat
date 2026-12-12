@@ -639,3 +639,35 @@ See [LICENSE](LICENSE).
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=mengmengcode/vocat&type=date&legend=top-left" />
  </picture>
 </a>
+
+
+## Event-Driven Architecture
+
+VoCat publishes domain events — consumers react without coupling.
+
+### Built-in Topics
+| Topic | Producer | Consumers |
+|-------|----------|-----------|
+| `item.created` | Item service | Search indexer, Notifications |
+| `item.updated` | Item service | Search indexer |
+| `order.paid` | Payment service | Fulfillment, Analytics, Email |
+
+### Publish
+```java
+events.publish(ItemCreatedEvent.builder()
+    .itemId(item.getId())
+    .tenantId(tenantId)
+    .timestamp(Instant.now())
+    .build());
+```
+
+### Consume
+```java
+@KafkaListener(topics = "item.created", groupId = "search-indexer")
+public void onItemCreated(ItemCreatedEvent event) {
+    searchIndex.index(event.getItemId());
+}
+```
+
+### Delivery Guarantee
+Exactly-once via Kafka transactions + idempotent consumers.
